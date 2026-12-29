@@ -1,0 +1,17 @@
+/*
+ * Educational Device Tree fragment.
+ *
+ * Insert this node into the BSP .dts under the SoC node.
+ * &gic must refer to the BSP's GIC label.
+ * The address, GIC interrupt specifier, and interrupt-controller
+ * configuration must match the actual hardware.
+ */
+
+&soc {
+    arm_temp_sensor: arm-temp-sensor@40010000 {
+        compatible = "example,arm-temp-sensor";
+        reg = <0x40010000 0x1000>;
+        interrupt-parent = <&gic>;
+        interrupts = <0 42 4>;
+    };
+};

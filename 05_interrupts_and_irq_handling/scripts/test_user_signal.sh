@@ -18,6 +18,30 @@ make -C "$example_dir" all >/dev/null
 pid=$!
 
 sleep 0.2
+
+ready=false
+for _ in $(seq 1 50); do
+    if grep -q "waiting for signals" "$output_file"; then
+        ready=true
+        break
+    fi
+
+    if ! kill -0 "$pid" 2>/dev/null; then
+        wait "$pid"
+        cat "$output_file"
+        exit 1
+    fi
+
+    sleep 0.02
+done
+
+if [ "$ready" != true ]; then
+    echo "signal_interrupt did not become ready" >&2
+    kill -TERM "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+    exit 1
+fi
+
 kill -USR1 "$pid"
 sleep 0.2
 kill -TERM "$pid"

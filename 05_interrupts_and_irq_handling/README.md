@@ -48,15 +48,20 @@ signal is not the hardware interrupt itself.
 ├── README.md
 ├── notes/
 │   ├── 01_concepts.md
-│   └── 02_source_walkthrough.md
+│   ├── 02_source_walkthrough.md
+│   └── 03_probe_and_execution.md
 ├── diagrams/
 │   └── interrupt-flow.md
 ├── examples/
 │   ├── signal_interrupt.c
 │   ├── irq_demo.c
+│   ├── arm_temp_irq_driver.c
+│   ├── arm_temp_threaded_irq_driver.c
+│   ├── arm_temp_irq_driver.dts
 │   └── Makefile
 ├── scripts/
-│   └── inspect_interrupts.sh
+│   ├── inspect_interrupts.sh
+│   └── test_user_signal.sh
 └── references.md
 ```
 
@@ -70,6 +75,8 @@ signal is not the hardware interrupt itself.
 6. Build and inspect the kernel module.
 7. Use a disposable VM for a real IRQ test.
 8. Trace the interrupt with `ftrace`, perf, or BPF.
+9. Read `notes/03_probe_and_execution.md`.
+10. Build the platform-driver examples with a complete kernel source tree.
 
 ---
 
@@ -168,6 +175,40 @@ The main loop performs formatting and logging.
 
 The module intentionally has no default IRQ. Loading without an IRQ number
 only creates the proc entry and reports that IRQ handling is disabled.
+
+## Platform Probe Example
+
+The complete platform-driver example is
+[`examples/arm_temp_irq_driver.c`](examples/arm_temp_irq_driver.c).
+
+It demonstrates:
+
+- Platform device probe
+- Device Tree memory and IRQ lookup
+- `devm_platform_ioremap_resource()`
+- `platform_get_irq()`
+- `devm_request_irq()` from probe
+- Hard IRQ top half
+- Tasklet bottom half
+- Workqueue bottom half
+- Spinlock synchronization
+- Remove cleanup
+
+The threaded alternative is
+[`examples/arm_temp_threaded_irq_driver.c`](examples/arm_temp_threaded_irq_driver.c):
+
+- `devm_request_threaded_irq()`
+- Primary hard IRQ handler
+- `IRQ_WAKE_THREAD`
+- `IRQF_ONESHOT`
+- Sleepable threaded handler
+
+The hypothetical Device Tree fragment is
+[`examples/arm_temp_irq_driver.dts`](examples/arm_temp_irq_driver.dts).
+
+The platform example uses a hypothetical sensor. It is not a real hardware
+driver. Real register offsets, interrupt trigger configuration, and
+acknowledge semantics must come from the hardware documentation.
 
 Build:
 
@@ -275,6 +316,9 @@ device
 The exact architecture-specific entry differs. On x86-64, the CPU uses an IDT
 entry; on ARM64 and RISC-V, architecture-specific exception entry code performs
 the equivalent work.
+
+For a complete platform probe and execution trace, read
+[`notes/03_probe_and_execution.md`](notes/03_probe_and_execution.md).
 
 ## Top Half
 

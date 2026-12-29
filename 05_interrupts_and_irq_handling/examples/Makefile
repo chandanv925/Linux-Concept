@@ -1,5 +1,7 @@
 ifneq ($(KERNELRELEASE),)
 obj-m += irq_demo.o
+obj-m += arm_temp_irq_driver.o
+obj-m += arm_temp_threaded_irq_driver.o
 else
 KDIR ?= /lib/modules/$(shell uname -r)/build
 
